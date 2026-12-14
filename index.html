@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>电源设计计算器 · 参数计算 + 国产选型 + 嘉立创 BOM</title>
+<style>
+:root{
+  --bg:#f5f7fa; --card:#ffffff; --line:#e3e8ef; --text:#1c2530; --sub:#5b6b7c;
+  --main:#1f6feb; --ok:#1a7f4b; --warn:#b26a00; --bad:#c0392b; --chip:#eef3fb;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:14px/1.6 "Microsoft YaHei","PingFang SC","Segoe UI",sans-serif}
+header{background:#12324f;color:#fff;padding:16px 24px}
+header h1{margin:0;font-size:19px;font-weight:600}
+header p{margin:4px 0 0;font-size:12.5px;opacity:.82}
+main{display:grid;grid-template-columns:330px 1fr;gap:16px;padding:16px 24px;align-items:start}
+@media(max-width:980px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card h2 .tag{font-size:11px;font-weight:400;background:var(--chip);color:var(--main);
+  padding:1px 7px;border-radius:10px}
+label{display:block;font-size:12.5px;color:var(--sub);margin:9px 0 3px}
+label b{color:var(--text);font-weight:600}
+input,select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:5px;
+  font-size:13px;background:#fff;color:var(--text)}
+input:focus,select:focus{outline:none;border-color:var(--main)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hint{font-size:11.5px;color:var(--sub);margin-top:4px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--text);
+  padding:7px 12px;border-radius:5px;font-size:13px}
+button:hover{border-color:var(--main);color:var(--main)}
+button.primary{background:var(--main);border-color:var(--main);color:#fff}
+button.primary:hover{opacity:.92;color:#fff}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
+th{background:#f2f5f9;font-weight:600;white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.kv div{background:#f8fafc;border:1px solid var(--line);border-radius:6px;padding:7px 9px}
+.kv span{display:block;font-size:11.5px;color:var(--sub)}
+.kv b{font-size:14px;font-variant-numeric:tabular-nums}
+.ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+ul.notes{margin:6px 0 0;padding-left:18px}
+ul.notes li{margin:3px 0;font-size:12.5px}
+.logic{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--main);
+  border-radius:6px;background:#f8fafc}
+.logic b{display:block;margin-bottom:4px;font-size:13px}
+.logic ul{margin:0;padding-left:18px}
+.logic li{margin:4px 0;font-size:12.5px;line-height:1.6}
+.flow{margin:8px 0 6px}
+.flow .n{padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:12.5px;line-height:1.55}
+.flow .n b{display:block;margin-bottom:2px;color:var(--main);font-weight:600}
+.flow .n.dec{border-color:var(--main);background:var(--chip);text-align:center}
+.flow .n.warn{border-color:#e6c58a;background:#fff9ee}
+.flow .n.ok{border-color:#9ad0b0;background:#f3fbf6}
+.flow .a{text-align:center;color:var(--sub);font-size:11px;line-height:1;margin:3px 0}
+.flow .br{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.flow .lbl{font-size:11.5px;color:var(--sub);margin:2px 0}
+a{color:var(--main);text-decoration:none}
+a:hover{text-decoration:underline}
+.small{font-size:11.5px;color:var(--sub)}
+.empty{color:var(--sub);font-size:13px;padding:8px 0}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<header>
+  <h1>电源设计计算器</h1>
+  <p>输入规格 → 关键参数与应力 → 国产器件选型 → 可直接下单的嘉立创 BOM</p>
+</header>
+
+<main>
+<section>
+  <div class="card">
+    <h2>设计规格 <span class="tag">输入</span></h2>
+    <label><b>拓扑</b></label>
+    <select id="topo">
+      <option value="buck">Buck 降压</option>
+      <option value="boost">Boost 升压</option>
+      <option value="buckboost">Buck-Boost 升降压（非隔离）</option>
+      <option value="sepic" selected>SEPIC 升降压（同极性）</option>
+      <option value="flyback">反激 Flyback（隔离）</option>
+    </select>
+
+    <div class="row2">
+      <div><label><b>Vin 最小</b> (V)</label><input id="vinMin" type="number" step="0.1" value="12"></div>
+      <div><label><b>Vin 最大</b> (V)</label><input id="vinMax" type="number" step="0.1" value="24"></div>
+    </div>
+    <div class="row2">
+      <div><label><b>Vout</b> (V)</label><input id="vout" type="number" step="0.1" value="24"></div>
+      <div><label><b>Iout</b> (A)</label><input id="iout" type="number" step="0.1" value="5"></div>
+    </div>
+    <div class="row2">
+      <div><label><b>开关频率 fs</b> (kHz)</label><input id="fs" type="number" step="1" value="150"></div>
+      <div><label><b>预估效率 η</b> (%)</label><input id="eta" type="number" step="0.5" value="90"></div>
+    </div>
+    <div class="row2">
+      <div><label><b>电感纹波率</b> (ΔI/I)</label><input id="rip" type="number" step="0.05" value="0.3"></div>
+      <div><label><b>输出纹波目标</b> (mV)</label><input id="vrip" type="number" step="10" value="100"></div>
+    </div>
+    <div class="row2">
+      <div><label><b>环境温度 Ta</b> (℃)</label><input id="ta" type="number" step="1" value="40"></div>
+      <div><label><b>MOS 开关时间 tr+tf</b> (ns)</label><input id="tsw" type="number" step="5" value="60"></div>
+    </div>
+    <div id="fbBox" style="display:none">
+      <div class="row2">
+        <div><label><b>最大占空比 Dmax</b></label><input id="dmax" type="number" step="0.01" value="0.45"></div>
+        <div><label><b>次级整流 Vf</b> (V)</label><input id="vf" type="number" step="0.05" value="0.7"></div>
+      </div>
+      <div class="hint">反激的变压器需定制或按规格选型，本工具只给出电参数与绕组规格。</div>
+    </div>
+    <div class="row2">
+      <div><label><b>MOS 散热</b></label>
+        <select id="sink">
+          <option value="62">无散热片 (62 ℃/W)</option>
+          <option value="12" selected>小散热片 (12 ℃/W)</option>
+          <option value="5">大散热片 (5 ℃/W)</option>
+        </select>
+      </div>
+      <div><label><b>输出电容类型</b></label>
+        <select id="capType">
+          <option value="elec" selected>电解 + 陶瓷</option>
+          <option value="mlcc">全陶瓷 MLCC</option>
+        </select>
+      </div>
+    </div>
+    <label><b>BOM 附加模块</b></label>
+    <select id="bomOpt">
+      <option value="power">功率级 + 驱动 + 反馈</option>
+      <option value="mcu" selected>再加 MCU 最小系统</option>
+      <option value="full">再加 MCU + 辅助电源</option>
+    </select>
+
+    <div class="btns">
+      <button class="primary" id="btnCalc">计算并选型</button>
+      <button id="btnDemo">载入示例</button>
+      <button id="btnCsv">导出嘉立创 BOM (CSV)</button>
+      <button id="btnCopy">复制 BOM</button>
+    </div>
+    <div class="hint">示例为 12–24V 输入、24V/5A、150kHz 的 SEPIC；纹波率取 0.7 时对应 22µH 电感，与现有工程参数一致。</div>
+  </div>
+
+  <div class="card">
+    <h2>器件库说明 <span class="tag">数据来源</span></h2>
+    <ul class="notes">
+      <li>器件参数与立创编号取自立创商城商品页，下单前请按规格关键词复核现货与封装。</li>
+      <li>单价为立创 1+ 阶梯参考价，随时变动，仅用于成本估算。</li>
+      <li>选型规则：MOS 与二极管耐压 ≥ 1.3 倍应力、电感 Isat ≥ 1.2 倍峰值、Irms ≥ 1.1 倍有效值、电容耐压 ≥ 1.3 倍且纹波电流达标。</li>
+      <li>SEPIC 耦合电容：C = Iout×D/(fs×5%×Vin)，耐压 ≥ 1.3×Vin（稳态电压 ≈ Vin），并联颗数 = ⌈Creq/C⌉×2（补偿 MLCC 直流偏压衰减）；纹波电流 Irms = Iout×√(D/(1−D)) 与容值无关，须按规格书核对。完整说明见计算后的「器件选型」卡片。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="out">
+  <div class="card"><div class="empty">填写左侧规格后点击「计算并选型」。</div></div>
+</section>
+</main>
+
+<script>
+/* 器件库：参数与立创编号取自立创商城商品页；price 为 1+ 阶梯参考价(¥)，null 表示未取价 */
+const LIB = {
+  mos: [
+    {m:'IRFZ44N(UMW)', c:'C5447652', pkg:'TO-220', vds:60, id:50, rds:0.012, qg:50e-9, coss:141e-12, pd:105, price:1.455, note:'逻辑电平 Vth≈1.6V'},
+    {m:'IRF540N(UMW)', c:'C42420617', pkg:'TO-220', vds:100, id:30, rds:0.040, qg:55e-9, coss:225e-12, pd:70, price:2.059, note:'Vth≈4V，需 10V 以上驱动'},
+    {m:'STP80NF10-VB', c:'C7429129', pkg:'TO-220AB', vds:100, id:100, rds:0.009, qg:160e-9, coss:665e-12, pd:175, price:8.36, note:'大电流低内阻'},
+    {m:'VBM1201N', c:'C42412620', pkg:'TO-220AB', vds:200, id:100, rds:0.0076, qg:58e-9, coss:280e-12, pd:375, price:null, note:'200V 大电流'},
+    {m:'SM2A08NSF-VB', c:'C41370474', pkg:'TO-220AB', vds:200, id:30, rds:0.200, qg:null, coss:null, pd:null, price:null, note:'200V 高内阻，仅小电流'},
+    {m:'AP15N10D', c:'C3011367', pkg:'TO-252-3L', vds:100, id:19.3, rds:null, qg:null, coss:null, pd:null, price:null, note:'贴片，Rds 需查手册'}
+  ],
+  diode: [
+    {m:'SS34A', c:'C555466', pkg:'SMA', vr:40, if:3, vf:0.55, price:null},
+    {m:'SS54', c:'C5161913', pkg:'SMC', vr:40, if:5, vf:0.70, price:null},
+    {m:'SS36', c:'C5161899', pkg:'SMC', vr:60, if:3, vf:0.85, price:null},
+    {m:'HBR2100-SMA', c:'C272450', pkg:'SMA', vr:100, if:2, vf:0.85, price:null},
+    {m:'SM2100A', c:'C2932894', pkg:'SMA', vr:100, if:2, vf:0.85, price:null},
+    {m:'MBR2060CT', c:'C22435017', pkg:'TO-220', vr:60, if:20, vf:0.95, price:1.837},
+    {m:'MBR20100CT', c:'C22435018', pkg:'TO-220', vr:100, if:20, vf:0.95, price:1.877},
+    {m:'MBR20200CT', c:'C698795', pkg:'TO-220', vr:200, if:20, vf:0.90, price:3.09}
+  ],
+  ind: [
+    {m:'SLO0530T4R7MTT', c:'C22370523', pkg:'SMD 5.3x5', L:4.7e-6, isat:7, irms:4.3, dcr:0.0363, price:null},
+    {m:'CXP1250-4R7M-HG', c:'C7461395', pkg:'SMD 13.5x12.7', L:4.7e-6, isat:20, irms:null, dcr:null, price:null},
+    {m:'YSPI1350S-4R7M', c:'C51905199', pkg:'SMD 13.5x12.6', L:4.7e-6, isat:20, irms:13, dcr:0.009, price:3.872},
+    {m:'SLO1010T100MTT', c:'C22370519', pkg:'SMD 11.9x11', L:10e-6, isat:14.6, irms:11.5, dcr:null, price:null},
+    {m:'MTQH121260S100MGT', c:'C53235266', pkg:'SMD 12.2x12', L:10e-6, isat:null, irms:15, dcr:null, price:null},
+    {m:'SMTC1010A-100MT', c:'C5445339', pkg:'SMD 11.9x11', L:10e-6, isat:17.5, irms:15.5, dcr:0.01375, price:10.46},
+    {m:'ABG10A50M220', c:'C253611', pkg:'SMD', L:22e-6, isat:5.8, irms:3.6, dcr:null, price:null},
+    {m:'RS1770-220MS', c:'C46629015', pkg:'SMD 18.3x17', L:22e-6, isat:15, irms:10, dcr:0.024, price:5.73},
+    {m:'MS1770-220M', c:'C18337520', pkg:'SMD 18.7x17', L:22e-6, isat:12, irms:10, dcr:0.024, price:null},
+    {m:'APS2213M220A', c:'C55317737', pkg:'SMD 24x22', L:22e-6, isat:20.83, irms:22.5, dcr:0.011, price:15.38},
+    {m:'FXL2213-220-M', c:'C22378759', pkg:'SMD 23.5x22', L:22e-6, isat:15, irms:15, dcr:0.011, price:11.19},
+    {m:'YSPI1770T-220M', c:'C46595918', pkg:'SMD 17.5x17', L:22e-6, isat:23, irms:12, dcr:0.0265, price:null},
+    {m:'CYA1050-33UH', c:'C7529418', pkg:'SMD 11.6x10.1', L:33e-6, isat:null, irms:6, dcr:null, price:null},
+    {m:'ZEMS1770-330M', c:'C41438686', pkg:'SMD 17.5x17.2', L:33e-6, isat:20, irms:10.5, dcr:0.037, price:null},
+    {m:'SLB2212P330MTT', c:'C2842797', pkg:'SMD 22.5x22', L:33e-6, isat:15, irms:11.5, dcr:0.0132, price:null},
+    {m:'XRFWHP1513A-330M', c:'C53436096', pkg:'SMD 16.6x15.6', L:33e-6, isat:21, irms:15, dcr:0.0222, price:21.35},
+    {m:'CPEX3222L-360MC-RS', c:'C53145485', pkg:'插件 32.2x22.2', L:36e-6, isat:36, irms:27, dcr:0.00346, price:32.41},
+    {m:'CYA0850-47UH', c:'C19268649', pkg:'SMD 9.2x8', L:47e-6, isat:4, irms:2.5, dcr:null, price:null},
+    {m:'SMS1770-470MT', c:'C7603123', pkg:'SMD 17.5x17.2', L:47e-6, isat:7.5, irms:6, dcr:0.055, price:null},
+    {m:'ZEMS1770-470M', c:'C41438690', pkg:'SMD 17.5x17.2', L:47e-6, isat:16, irms:8.8, dcr:0.047, price:2.892},
+    {m:'FXL2213-470-M', c:'C22378761', pkg:'SMD 23.5x22', L:47e-6, isat:12, irms:12, dcr:0.0208, price:null},
+    {m:'APS2213M470A', c:'C55317739', pkg:'SMD 24x22', L:47e-6, isat:15.54, irms:17.5, dcr:0.0208, price:15.38},
+    {m:'CPEX3222L-470MC-RS', c:'C53145486', pkg:'插件 32.2x22.2', L:47e-6, isat:30, irms:23, dcr:0.0046, price:32.41},
+    {m:'APS1770M680H', c:'C49073724', pkg:'SMD 18x17', L:68e-6, isat:8, irms:7, dcr:0.080, price:9.41},
+    {m:'RS1770-680MS', c:'C46629018', pkg:'SMD 18.3x17', L:68e-6, isat:8, irms:6, dcr:0.087, price:null}
+  ],
+  capE: [
+    {m:'100uF 35V 6.3x11', c:'C45076', pkg:'插件 6.3x11', C:100e-6, V:35, esr:null, irip:null, price:null},
+    {m:'100uF35V8x11GF', c:'C49304899', pkg:'插件 8x11', C:100e-6, V:35, esr:null, irip:null, price:null},
+    {m:'LKZD1151H221MFTM', c:'C52918095', pkg:'插件 8x11.5', C:220e-6, V:50, esr:null, irip:null, price:null},
+    {m:'220uF50V8x16GF', c:'C49304916', pkg:'插件 8x16', C:220e-6, V:50, esr:0.065, irip:0.85, price:0.342},
+    {m:'KS50V470M10X20', c:'C54780429', pkg:'插件 10x20', C:470e-6, V:50, esr:0.050, irip:1.25, price:null},
+    {m:'DHG050M477L200S1AA', c:'C46551085', pkg:'插件 13x20', C:470e-6, V:50, esr:0.045, irip:1.66, price:null},
+    {m:'DHG063M227H160S1AA', c:'C46550995', pkg:'插件 10x16', C:220e-6, V:63, esr:0.200, irip:1.02, price:null},
+    {m:'EKYB630ELL221MJ20S', c:'C174314', pkg:'插件 10x20', C:220e-6, V:63, esr:0.055, irip:1.3, price:null},
+    {m:'ERS1JM471K20OT', c:'C106675', pkg:'插件 13x20', C:470e-6, V:63, esr:0.032, irip:2.0, price:1.071}
+  ],
+  capC: [
+    {m:'CSA0805X7R104K500MT', c:'C3015139', pkg:'0805', C:100e-9, V:50, diel:'X7R', price:null},
+    {m:'CSA0805X7R103K500KT', c:'C3015138', pkg:'0805', C:10e-9, V:50, diel:'X7R', price:null},
+    {m:'CGA0805C0G220J500HT', c:'C22399635', pkg:'0805', C:22e-12, V:50, diel:'C0G', price:null},
+    {m:'HGC0805R5106K500NSLJ', c:'C22367830', pkg:'0805', C:10e-6, V:50, diel:'X5R', price:null},
+    {m:'C1206X7R500-106KNE', c:'C3904600', pkg:'1206', C:10e-6, V:50, diel:'X7R', price:null}
+  ],
+  misc: {
+    driver: {m:'IR2104STRPBF', c:'C2960', pkg:'SOIC-8', price:5.49, desc:'半桥栅极驱动 10~20V'},
+    aux:    {m:'XL4005E1', c:'C73332', pkg:'TO-263-5', price:null, desc:'5~32V 输入降压，5A'},
+    bootD:  {m:'1N4148W', c:'C2099', pkg:'SOD-123', price:null, desc:'自举二极管'},
+    auxD:   {m:'SS34A', c:'C555466', pkg:'SMA', price:null, desc:'辅助电源续流'},
+    mcu:    {m:'STM32F103C8T6', c:'C8734', pkg:'LQFP-48', price:8.83, desc:'主控 MCU'},
+    xtal:   {m:'X49SD8MSD2SI', c:'C188204', pkg:'HC-49S', price:null, desc:'8MHz 无源晶振'},
+    r10k:   {m:'0805W8F1002T5E', c:'C17414', pkg:'0805', price:null, desc:'10kΩ ±1%'},
+    r100k:  {m:'0805W8F1003T5E', c:'C149504', pkg:'0805', price:null, desc:'100kΩ ±1%'},
+    r1k:    {m:'0805W8F1001T5E', c:'C17513', pkg:'0805', price:null, desc:'1kΩ ±1%'},
+    r10:    {m:'0805 ±1% 10Ω', c:'C2889451', pkg:'0805', price:null, desc:'10Ω ±1%'}
+  }
+};
+/* ---------- 计算引擎 ---------- */
+const f=(x,d=2)=>(x===null||x===undefined||!isFinite(x))?'—':Number(x.toFixed(d)).toString();
+const uH=x=>f(x*1e6,1)+' µH';
+const uF=x=>f(x*1e6,1)+' µF';
+const mO=x=>(x===null||x===undefined)?'—':f(x*1e3,1)+' mΩ';
+
+function readInputs(){
+  const g=id=>parseFloat(document.getElementById(id).value);
+  const I={topo:document.getElementById('topo').value,vinMin:g('vinMin'),vinMax:g('vinMax'),
+    vout:g('vout'),iout:g('iout'),fs:g('fs')*1e3,eta:g('eta')/100,rip:g('rip'),
+    vrip:g('vrip')/1e3,ta:g('ta'),tsw:g('tsw')*1e-9,sink:g('sink'),
+    capType:document.getElementById('capType').value,dmax:g('dmax'),vf:g('vf')};
+  if(!(I.vinMin>0&&I.vinMax>=I.vinMin&&I.vout>0&&I.iout>0&&I.fs>0&&I.eta>0&&I.eta<1&&I.rip>0&&I.vrip>0))
+    throw new Error('输入不合法：需 Vin>0、Vin最大≥Vin最小、Vout/Iout/fs>0、0<η<100、纹波参数>0');
+  return I;
+}
+
+/* 单点计算：给定 vin，返回该工作点的电气量。Ls 传入时按实际电感值反算纹波与峰值 */
+function atPoint(t,I,vin,n,Ls){
+  const {vout,iout,fs,eta,rip,vrip}=I, p={vin};
+  const rms=(avg,dI)=>Math.sqrt(avg*avg+dI*dI/12);
+  const dIof=(V,iAvg,k)=>Ls? V/(fs*Ls[k]) : rip*iAvg;
+  if(t==='buck'){
+    p.D=Math.min(0.95,vout/(vin*eta));
+    const dI=dIof(vout*(1-p.D),iout,0);
+    p.L=[{ref:'L1',req:vout*(1-p.D)/(fs*rip*iout),iAvg:iout,dI:dI,iPeak:iout+dI/2,iRms:rms(iout,dI)}];
+    p.mos={vds:vin,idPeak:iout+dI/2,idRms:iout*Math.sqrt(p.D)};
+    p.dio={vr:vin,ifAvg:iout*(1-p.D),ifPeak:iout+dI/2};
+    p.cout={C:dI/(8*fs*vrip),iRms:dI/Math.sqrt(12),V:vout};
+    p.cin={C:dI/(8*fs*vrip),iRms:iout*Math.sqrt(p.D*(1-p.D)),V:vin};
+  }else if(t==='boost'){
+    p.D=1-vin*eta/vout;
+    if(p.D<=0){p.err='Boost 要求 Vin < Vout';return p;}
+    const iL=iout/(1-p.D), dI=dIof(vin*p.D,iL,0);
+    p.L=[{ref:'L1',req:vin*p.D/(fs*rip*iL),iAvg:iL,dI:dI,iPeak:iL+dI/2,iRms:rms(iL,dI)}];
+    p.mos={vds:vout,idPeak:iL+dI/2,idRms:iL*Math.sqrt(p.D)};
+    p.dio={vr:vout,ifAvg:iout,ifPeak:iL+dI/2};
+    p.cout={C:iout*p.D/(fs*vrip),iRms:iout*Math.sqrt(p.D/(1-p.D)),V:vout};
+    p.cin={C:dI/(8*fs*vrip),iRms:dI/Math.sqrt(12),V:vin};
+  }else if(t==='buckboost'){
+    p.D=vout/(vin*eta+vout);
+    const iL=iout/(1-p.D), dI=dIof(vin*p.D,iL,0);
+    p.L=[{ref:'L1',req:vin*p.D/(fs*rip*iL),iAvg:iL,dI:dI,iPeak:iL+dI/2,iRms:rms(iL,dI)}];
+    p.mos={vds:vin+vout,idPeak:iL+dI/2,idRms:iL*Math.sqrt(p.D)};
+    p.dio={vr:vin+vout,ifAvg:iout,ifPeak:iL+dI/2};
+    p.cout={C:iout*p.D/(fs*vrip),iRms:iout*Math.sqrt(p.D/(1-p.D)),V:vout};
+    p.cin={C:iout*p.D/(fs*vrip),iRms:iL*Math.sqrt(p.D*(1-p.D)),V:vin};
+  }else if(t==='sepic'){
+    p.D=vout/(vin*eta+vout);
+    const i1=iout*p.D/(1-p.D), dI1=dIof(vin*p.D,i1,0), dI2=dIof(vin*p.D,iout,1);
+    p.L=[{ref:'L1',req:vin*p.D/(fs*rip*i1),iAvg:i1,dI:dI1,iPeak:i1+dI1/2,iRms:rms(i1,dI1)},
+         {ref:'L2',req:vin*p.D/(fs*rip*iout),iAvg:iout,dI:dI2,iPeak:iout+dI2/2,iRms:rms(iout,dI2)}];
+    p.mos={vds:vin+vout,idPeak:i1+dI1/2+iout+dI2/2,idRms:(i1+iout)*Math.sqrt(p.D)};
+    p.dio={vr:vin+vout,ifAvg:iout,ifPeak:i1+dI1/2+iout+dI2/2};
+    p.cpl={C:iout*p.D/(fs*0.05*vin),iRms:iout*Math.sqrt(p.D/(1-p.D)),V:vin};
+    p.cout={C:iout*p.D/(fs*vrip),iRms:iout*Math.sqrt(p.D/(1-p.D)),V:vout};
+    p.cin={C:dI1/(8*fs*vrip),iRms:dI1/Math.sqrt(12),V:vin};
+  }else{ /* flyback */
+    p.D=n*(vout+I.vf)/(vin+n*(vout+I.vf));
+    const pin=vout*iout/eta, ipOn=pin/vin/p.D, dIp=dIof(vin*p.D,ipOn,0);
+    p.L=[{ref:'Lp(初级)',req:vin*p.D/(fs*rip*ipOn),iAvg:ipOn,dI:dIp,iPeak:ipOn+dIp/2,iRms:rms(ipOn,dIp)}];
+    p.mos={vds:vin+n*(vout+I.vf),idPeak:ipOn+dIp/2,idRms:rms(ipOn,dIp)*Math.sqrt(p.D)};
+    p.dio={vr:vout+vin/n,ifAvg:iout,ifPeak:(ipOn+dIp/2)*n};
+    p.cout={C:iout*p.D/(fs*vrip),iRms:iout*Math.sqrt(p.D/(1-p.D)),V:vout};
+    p.cin={C:dIp/(8*fs*vrip),iRms:dIp/Math.sqrt(12),V:vin};
+    p.xfmr={Lp:vin*p.D/(fs*rip*ipOn),ipPk:ipOn+dIp/2,ipRms:rms(ipOn,dIp),n:n};
+  }
+  return p;
+}
+
+function calcCore(I,Ls){
+  const t=I.topo;
+  const n=(t==='flyback')?I.vinMin*I.dmax/((1-I.dmax)*(I.vout+I.vf)):null;
+  const a=atPoint(t,I,I.vinMin,n,Ls), b=atPoint(t,I,I.vinMax,n,Ls);
+  if(a.err||b.err) throw new Error(a.err||b.err);
+  const mx=(x,y)=>Math.max(x,y);
+  const R={topo:t,warn:[],n:n};
+  R.D={min:Math.min(a.D,b.D),max:Math.max(a.D,b.D)};
+  R.L=a.L.map((l,i)=>({ref:l.ref,req:mx(l.req,b.L[i].req),iAvg:mx(l.iAvg,b.L[i].iAvg),
+      dI:mx(l.dI,b.L[i].dI),iPeak:mx(l.iPeak,b.L[i].iPeak),iRms:mx(l.iRms,b.L[i].iRms),
+      ripMin:Math.min(l.dI/l.iAvg,b.L[i].dI/b.L[i].iAvg),ripMax:Math.max(l.dI/l.iAvg,b.L[i].dI/b.L[i].iAvg)}));
+  R.mos={vds:mx(a.mos.vds,b.mos.vds),idPeak:mx(a.mos.idPeak,b.mos.idPeak),idRms:mx(a.mos.idRms,b.mos.idRms)};
+  R.dio={vr:mx(a.dio.vr,b.dio.vr),ifAvg:mx(a.dio.ifAvg,b.dio.ifAvg),ifPeak:mx(a.dio.ifPeak,b.dio.ifPeak)};
+  R.cout={C:mx(a.cout.C,b.cout.C),iRms:mx(a.cout.iRms,b.cout.iRms),V:mx(a.cout.V,b.cout.V)};
+  R.cin={C:mx(a.cin.C,b.cin.C),iRms:mx(a.cin.iRms,b.cin.iRms),V:mx(a.cin.V,b.cin.V)};
+  if(a.cpl) R.cpl={C:mx(a.cpl.C,b.cpl.C),iRms:mx(a.cpl.iRms,b.cpl.iRms),V:mx(a.cpl.V,b.cpl.V)};
+  if(a.xfmr) R.xfmr={Lp:mx(a.xfmr.Lp,b.xfmr.Lp),ipPk:mx(a.xfmr.ipPk,b.xfmr.ipPk),
+      ipRms:mx(a.xfmr.ipRms,b.xfmr.ipRms),n:n};
+  R.pout=I.vout*I.iout;
+  if(R.D.max>0.9) R.warn.push('最大占空比 '+f(R.D.max,3)+' 偏高（>0.9），导通损耗与峰值电流急剧上升，建议提高 Vin 下限或改用隔离拓扑。');
+  if(R.D.max<0.08) R.warn.push('占空比很小（'+f(R.D.max,3)+'），建议改用 Buck 拓扑或降低开关频率。');
+  R.L.forEach(l=>{ if(l.iAvg-l.dI/2<=0) R.warn.push(l.ref+' 谷值电流 ≤ 0，工作在断续模式（DCM），本工具按连续模式估算，需重新核算。'); });
+  return R;
+}
+
+/* ---------- 器件选型 ---------- */
+const VM=1.3;   /* 耐压裕量：额定电压 ≥ 1.3 × 应力 */
+function pickMos(vds,idPeak){
+  const need={vds:vds*VM,id:idPeak*1.2};
+  const all=LIB.mos.filter(m=>m.vds>=need.vds&&m.id>=need.id&&m.rds!==null);
+  const win=all.filter(m=>m.vds<=need.vds*2).sort((x,y)=>x.rds-y.rds);
+  const list=(win.length?win:all.slice().sort((x,y)=>x.rds-y.rds)).slice(0,3);
+  const near=list.length?null:LIB.mos.filter(m=>m.rds!==null)
+                  .sort((x,y)=>Math.abs(x.vds-need.vds)-Math.abs(y.vds-need.vds))[0];
+  return {need,list,near};
+}
+function pickDiode(vr,ifAvg){
+  const need={vr:vr*VM,if:ifAvg*1.5};
+  const all=LIB.diode.filter(d=>d.vr>=need.vr&&d.if>=need.if);
+  const win=all.filter(d=>d.vr<=need.vr*2).sort((x,y)=>x.vf-y.vf||(x.price??9)-(y.price??9));
+  const list=(win.length?win:all.slice().sort((x,y)=>x.vf-y.vf)).slice(0,3);
+  const near=list.length?null:LIB.diode.slice().sort((x,y)=>Math.abs(x.vr-need.vr)-Math.abs(y.vr-need.vr))[0];
+  return {need,list,near};
+}
+function pickInd(Lreq,iPeak,iRms){
+  const need={L:Lreq,isat:iPeak*1.2,irms:iRms*1.1};
+  const ok=LIB.ind.filter(l=>l.L>=Lreq*0.9&&(l.isat===null||l.isat>=need.isat)&&(l.irms===null||l.irms>=need.irms))
+                  .sort((x,y)=>x.L-y.L||(x.dcr??9)-(y.dcr??9));
+  const ratio=l=>Math.min(l.isat===null?0:l.isat/need.isat,l.irms===null?0:l.irms/need.irms);
+  const near=ok.length?null:(LIB.ind.filter(l=>l.L>=Lreq*0.9).sort((x,y)=>ratio(y)-ratio(x))[0]||null);
+  /* 先取满足要求的最小电感量，再在该电感量内优先不过度选大电流 */
+  const same=ok.length?ok.filter(l=>l.L===ok[0].L):[];
+  const win=same.filter(l=>l.isat!==null&&l.irms!==null&&l.isat<=need.isat*2&&l.irms<=need.irms*2);
+  return {need,list:(win.length?win:same).slice(0,3),near};
+}
+function pickCapE(Creq,V,iRms){
+  const need={V:V*1.3,C:Creq,iRms:iRms};
+  const all=LIB.capE.filter(c=>c.V>=need.V&&c.esr!==null&&c.irip!==null)
+                   .map(c=>({...c,n:Math.max(Math.ceil(Creq/c.C),Math.ceil(iRms/c.irip))}));
+  const win=all.filter(c=>c.V<=need.V*2);   /* 电压窗口：优先不过度选高耐压 */
+  let list=win;
+  if(!list.length){const vmin=Math.min(...all.map(c=>c.V));list=all.filter(c=>c.V===vmin);}
+  return {need,list:list.sort((x,y)=>x.n-y.n||x.esr-y.esr).slice(0,3),near:null};
+}
+function pickCapC(Creq,V){
+  const need={V:V*1.3,C:Creq};
+  const ok=LIB.capC.filter(c=>c.V>=need.V)
+                   .map(c=>({...c,n:Math.ceil(Creq/c.C)}))
+                   .sort((x,y)=>x.n-y.n||x.V-y.V);
+  return {need,list:ok.slice(0,3),near:null};
+}
+
+/* ---------- 损耗与温升 ---------- */
+function calcLoss(I,R,sel){
+  const fs=I.fs,vg=12;
+  const kT=tj=>1+0.004*(tj-25);
+  let tj=100,P={};
+  for(let k=0;k<2;k++){
+    const mos=sel.mos;
+    P.cond=mos? R.mos.idRms**2*mos.rds*kT(tj):0;
+    P.sw=mos? 0.5*R.mos.vds*R.mos.idPeak*I.tsw*fs
+              +(mos.qg?mos.qg*vg*fs:0)
+              +(mos.coss?0.5*mos.coss*R.mos.vds**2*fs:0):0;
+    P.dio=sel.dio? sel.dio.vf*R.dio.ifAvg:0;
+    P.ind=sel.inds.reduce((s,x)=>s+(x.part&&x.part.dcr?x.iRms**2*x.part.dcr:0),0);
+    P.cap=sel.capLoss||0;
+    tj=I.ta+(P.cond+P.sw)*I.sink;
+  }
+  P.mos=P.cond+P.sw;
+  P.total=P.mos+P.dio+P.ind+P.cap;
+  return {P,tj,eta:R.pout/(R.pout+P.total)};
+}
+/* ---------- 选型汇总与 BOM ---------- */
+const lcsc=c=>'https://so.szlcsc.com/global.html?k='+encodeURIComponent(c);
+const mlcc10=V=>LIB.capC.filter(c=>c.C===10e-6&&c.V>=V*1.3).sort((a,b)=>a.V-b.V)[0]||null;
+
+function buildSel(I,R0){
+  const sel={inds:[],warns:[],capLoss:0};
+  const isFb=I.topo==='flyback';
+  const pickInds=R=>R.L.map((l,i)=>{
+    if(isFb&&i===0) return {ref:l.ref,req:l.req,need:{L:l.req,isat:l.iPeak*1.2,irms:l.iRms*1.1},part:null,alt:[],near:null,fixed:true,ripMin:l.ripMin,ripMax:l.ripMax};
+    const pi=pickInd(l.req,l.iPeak,l.iRms);
+    return {ref:l.ref,req:l.req,need:pi.need,part:pi.list[0]||null,alt:pi.list,near:pi.near};
+  });
+  /* 电感选型 → 用实际电感值重算电流 → 再校核一次 */
+  let inds=pickInds(R0), R=calcCore(I,inds.map(x=>x.part?x.part.L:x.req));
+  inds=pickInds(R); R=calcCore(I,inds.map(x=>x.part?x.part.L:x.req));
+  inds.forEach((x,i)=>{
+    x.iAvg=R.L[i].iAvg; x.dI=R.L[i].dI; x.iPeak=R.L[i].iPeak; x.iRms=R.L[i].iRms;
+    x.ripMin=R.L[i].ripMin; x.ripMax=R.L[i].ripMax;
+    if(x.fixed) return;
+    if(!x.part){
+      sel.warns.push(`${x.ref} 需要 ${uH(x.req)}、Isat ≥ ${f(x.need.isat,1)}A、Irms ≥ ${f(x.need.irms,1)}A，器件库无匹配电感；`+
+        `可提高纹波率或开关频率降低电感量，或按 <a href="${lcsc('一体成型电感 '+f(x.req*1e6,0)+'uH '+f(x.need.isat,0)+'A')}" target="_blank" rel="noopener">规格关键词搜索</a>。`);
+    }else if(x.part.isat&&x.part.isat<x.iPeak*1.2){
+      sel.warns.push(`${x.ref} 选用 ${x.part.m} 的 Isat ${f(x.part.isat,1)}A 小于所需 ${f(x.iPeak*1.2,1)}A，需并联或更换。`);
+    }
+  });
+  sel.inds=inds;
+
+  const pm=pickMos(R.mos.vds,R.mos.idPeak);
+  sel.mos=pm.list[0]||null; sel.mosNeed=pm.need; sel.mosNear=pm.near;
+  if(!sel.mos) sel.warns.push(`器件库内没有耐压 ≥${f(pm.need.vds,0)}V、电流 ≥${f(pm.need.id,1)}A 的 MOS，请按 <a href="${lcsc('N沟道MOSFET '+f(pm.need.vds,0)+'V '+f(pm.need.id,0)+'A TO-220')}" target="_blank" rel="noopener">规格关键词搜索</a>。`);
+
+  const pd=pickDiode(R.dio.vr,R.dio.ifAvg);
+  sel.dio=pd.list[0]||null; sel.dioNeed=pd.need; sel.dioNear=pd.near;
+  if(!sel.dio) sel.warns.push(`器件库内没有耐压 ≥${f(pd.need.vr,0)}V、电流 ≥${f(pd.need.if,1)}A 的肖特基，请按 <a href="${lcsc('肖特基二极管 '+f(pd.need.vr,0)+'V '+f(pd.need.if,0)+'A')}" target="_blank" rel="noopener">规格关键词搜索</a>。`);
+
+  if(I.capType==='elec'){
+    const pe=pickCapE(R.cout.C,R.cout.V,R.cout.iRms);
+    sel.coutE=pe.list[0]||null;
+    if(sel.coutE) sel.capLoss+=R.cout.iRms**2*sel.coutE.esr/sel.coutE.n;
+    else sel.warns.push(`输出电容需要 ${uF(R.cout.C)}、耐压 ≥${f(R.cout.V*1.3,0)}V、纹波 ${f(R.cout.iRms,2)}A，器件库无匹配电解电容，请按 <a href="${lcsc('铝电解电容 '+f(R.cout.V*1.3,0)+'V '+f(R.cout.iRms,1)+'A')}" target="_blank" rel="noopener">规格搜索</a>。`);
+  }else{
+    sel.coutE=null;
+    sel.warns.push('全陶瓷方案需注意 MLCC 直流偏压降额：10µF/50V 在 24V 偏压下有效容值可能只剩 40%~60%，已按 2 倍数量配置并需实测纹波。');
+  }
+  const pc=pickCapC(R.cout.C,R.cout.V);
+  sel.coutC=pc.list[0]?{...pc.list[0],n:pc.list[0].n*(I.capType==='mlcc'?2:1)}:null;
+
+  const pin=pickCapE(R.cin.C,R.cin.V,R.cin.iRms);
+  sel.cinE=pin.list[0]||null;
+  if(sel.cinE) sel.capLoss+=R.cin.iRms**2*sel.cinE.esr/sel.cinE.n;
+
+  if(R.cpl){
+    const pcp=pickCapC(R.cpl.C,R.cpl.V);
+    sel.cplC=pcp.list[0]?{...pcp.list[0],n:pcp.list[0].n*2}:null;
+    if(!sel.cplC) sel.warns.push(`耦合电容需要 ${uF(R.cpl.C)}、耐压 ≥${f(R.cpl.V*1.3,0)}V，器件库缺少该电压等级 MLCC，请按 <a href="${lcsc('贴片电容 '+f(R.cpl.C*1e6,0)+'uF '+f(R.cpl.V*1.3,0)+'V X7R')}" target="_blank" rel="noopener">规格搜索</a>。`);
+    else if(sel.cplC.n>6){
+      const c=sel.cplC, half=Math.max(1,Math.ceil(R.cpl.C/2/c.C))*2;
+      sel.warns.push(`耦合电容实需 ${uF(R.cpl.C)}，现配 ${c.n} 颗偏多。`+
+        `减容路径：① 纹波放宽到 10% 或 ② fs 提高到 ${f(I.fs*2/1e3,0)}kHz，均只需 ${uF(R.cpl.C/2)}（约 ${half} 颗）；`+
+        `③ 改用薄膜电容（低 ESR、高纹波电流），按 <a href="${lcsc('薄膜电容 '+f(R.cpl.C*1e6,1)+'uF '+f(R.cpl.V*1.3,0)+'V')}" target="_blank" rel="noopener">规格搜索</a>。`);
+    }
+  }
+  return {sel,R};
+}
+
+function buildBom(I,R,sel){
+  const rows=[];
+  const add=(o)=>rows.push(Object.assign({comment:'',desc:'',des:'',fp:'',pins:'',qty:1,c:'',price:null},o));
+  const M=LIB.misc;
+  const cnt={};
+  const alloc=(p,n)=>{const s=(cnt[p]||0)+1;cnt[p]=s+n-1;return n>1?`${p}${s}-${p}${s+n-1}`:`${p}${s}`;};
+
+  if(sel.mos) add({comment:sel.mos.m+' '+sel.mos.vds+'V '+sel.mos.id+'A',desc:'主开关 MOSFET',des:'S1',fp:sel.mos.pkg,c:sel.mos.c,price:sel.mos.price});
+  if(sel.dio) add({comment:sel.dio.m+' '+sel.dio.vr+'V '+sel.dio.if+'A',desc:'输出整流肖特基',des:'D1',fp:sel.dio.pkg,c:sel.dio.c,price:sel.dio.price});
+  sel.inds.forEach((x,i)=>{
+    if(R.topo==='flyback'&&i===0){
+      add({comment:'反激变压器 Lp='+uH(R.xfmr.Lp)+' Isat≥'+f(R.xfmr.ipPk*1.2,1)+'A Np:Ns='+f(R.xfmr.n,2)+':1',
+           desc:'隔离变压器（定制/按规格选型）',des:'T1',fp:'定制',c:'',price:null});
+    }else if(x.part){
+      add({comment:x.part.m+' '+f(x.part.L*1e6,1)+'uH Isat '+f(x.part.isat,1)+'A',desc:'功率电感',des:x.ref,fp:x.part.pkg,c:x.part.c,price:x.part.price});
+    }
+  });
+  if(R.cpl&&sel.cplC) add({comment:sel.cplC.m+' '+f(sel.cplC.C*1e6,0)+'uF '+sel.cplC.V+'V '+sel.cplC.diel,desc:'SEPIC 耦合电容',des:alloc('C',sel.cplC.n),fp:sel.cplC.pkg,c:sel.cplC.c,qty:sel.cplC.n,price:sel.cplC.price});
+  if(sel.cinE) add({comment:sel.cinE.m+' '+f(sel.cinE.C*1e6,0)+'uF '+sel.cinE.V+'V',desc:'输入电解电容',des:alloc('CIN',sel.cinE.n),fp:sel.cinE.pkg,c:sel.cinE.c,qty:sel.cinE.n,price:sel.cinE.price});
+  if(sel.coutE) add({comment:sel.coutE.m+' '+f(sel.coutE.C*1e6,0)+'uF '+sel.coutE.V+'V',desc:'输出电解电容',des:alloc('COUT',sel.coutE.n),fp:sel.coutE.pkg,c:sel.coutE.c,qty:sel.coutE.n,price:sel.coutE.price});
+  const hf=mlcc10(Math.max(R.cin.V,R.cout.V));
+  if(hf) add({comment:hf.m+' 10uF '+hf.V+'V '+hf.diel,desc:'高频去耦',des:alloc('CIN',1)+','+alloc('COUT',1),fp:hf.pkg,c:hf.c,qty:2,price:hf.price});
+  const c100=LIB.capC.find(c=>c.C===100e-9);
+  add({comment:c100.m+' 100nF 50V X7R',desc:'高频去耦',des:alloc('CIN',1)+','+alloc('COUT',1),fp:c100.pkg,c:c100.c,qty:2,price:c100.price});
+
+  add({comment:M.driver.m,desc:M.driver.desc,des:'U1',fp:M.driver.pkg,c:M.driver.c,price:M.driver.price});
+  add({comment:M.bootD.m,desc:M.bootD.desc,des:'DB1',fp:M.bootD.pkg,c:M.bootD.c,price:M.bootD.price});
+  if(hf) add({comment:hf.m+' 10uF '+hf.V+'V',desc:'自举电容',des:'CB1',fp:hf.pkg,c:hf.c,price:hf.price});
+  add({comment:M.r10.desc,desc:'栅极串联电阻',des:'RG1',fp:M.r10.pkg,c:M.r10.c,price:M.r10.price});
+  add({comment:M.r10k.desc,desc:'栅极放电电阻',des:'RGS1',fp:M.r10k.pkg,c:M.r10k.c,price:M.r10k.price});
+  add({comment:c100.m+' 100nF 50V X7R',desc:'RC 吸收电容',des:'SNUB1',fp:c100.pkg,c:c100.c,price:c100.price});
+  add({comment:M.r10.desc,desc:'RC 吸收电阻',des:'SNUB2',fp:M.r10.pkg,c:M.r10.c,price:M.r10.price});
+  add({comment:M.r100k.desc,desc:'反馈分压上臂',des:'RV1',fp:M.r100k.pkg,c:M.r100k.c,price:M.r100k.price});
+  add({comment:M.r10k.desc,desc:'反馈分压下臂',des:'RV2',fp:M.r10k.pkg,c:M.r10k.c,price:M.r10k.price});
+  const c10n=LIB.capC.find(c=>c.C===10e-9);
+  add({comment:c10n.m+' 10nF 50V X7R',desc:'分压滤波电容',des:'CV1',fp:c10n.pkg,c:c10n.c,price:c10n.price});
+
+  const opt=document.getElementById('bomOpt').value;
+  if(opt!=='power'){
+    add({comment:M.mcu.m,desc:M.mcu.desc,des:'U2',fp:M.mcu.pkg,c:M.mcu.c,price:M.mcu.price});
+    add({comment:M.xtal.m,desc:M.xtal.desc,des:'Y1',fp:M.xtal.pkg,c:M.xtal.c,price:M.xtal.price});
+    const c22=LIB.capC.find(c=>c.C===22e-12);
+    add({comment:c22.m+' 22pF 50V C0G',desc:'晶振负载电容',des:'CY1,CY2',fp:c22.pkg,c:c22.c,qty:2,price:c22.price});
+    add({comment:c100.m+' 100nF 50V X7R',desc:'MCU 电源去耦',des:alloc('C',3),fp:c100.pkg,c:c100.c,qty:3,price:c100.price});
+    add({comment:M.r10k.desc,desc:'BOOT0 下拉 / NRST 上拉',des:'R3,RST',fp:M.r10k.pkg,c:M.r10k.c,qty:2,price:M.r10k.price});
+  }
+  if(opt==='full'){
+    add({comment:M.aux.m,desc:M.aux.desc,des:'U3',fp:M.aux.pkg,c:M.aux.c,price:M.aux.price});
+    const lb=LIB.ind.find(l=>l.L===10e-6&&l.irms&&l.irms<=16);
+    if(lb) add({comment:lb.m+' 10uH',desc:'辅助电源电感',des:'LB',fp:lb.pkg,c:lb.c,price:lb.price});
+    add({comment:M.auxD.m+' 40V 3A',desc:'辅助电源续流二极管',des:'D5',fp:M.auxD.pkg,c:M.auxD.c,price:M.auxD.price});
+  }
+  let total=0,unpriced=0;
+  rows.forEach(r=>{ if(r.price!==null) total+=r.price*r.qty; else unpriced++; });
+  return {rows,total,unpriced};
+}
+/* ---------- 渲染 ---------- */
+const TOPONAME={buck:'Buck 降压',boost:'Boost 升压',buckboost:'Buck-Boost',sepic:'SEPIC',flyback:'反激 Flyback'};
+let LAST=null;
+const kv=(l,v,c)=>`<div><span>${l}</span><b class="${c||''}">${v}</b></div>`;
+const price=p=>(p===null||p===undefined)?'<span class="small">未取价</span>':'¥'+f(p,3);
+const link=c=>c?`<a href="${lcsc(c)}" target="_blank" rel="noopener">${c}</a>`:'<span class="small">待选</span>';
+
+function render(I,R,sel,loss,bom){
+  const h=[];
+  h.push(`<div class="card"><h2>关键参数与应力 <span class="tag">${TOPONAME[R.topo]}</span></h2><div class="kv">
+    ${kv('输出功率',f(R.pout,1)+' W')}
+    ${kv('占空比范围',f(R.D.min,3)+' ~ '+f(R.D.max,3),R.D.max>0.9?'warn':'')}
+    ${kv('MOS 电压应力',f(R.mos.vds,1)+' V')}
+    ${kv('MOS 峰值电流',f(R.mos.idPeak,2)+' A')}
+    ${kv('MOS 有效值电流',f(R.mos.idRms,2)+' A')}
+    ${kv('二极管反向电压',f(R.dio.vr,1)+' V')}
+    ${kv('二极管平均电流',f(R.dio.ifAvg,2)+' A')}
+    ${kv('估算效率',f(loss.eta*100,1)+' %',loss.eta>=0.88?'ok':(loss.eta>=0.8?'':'warn'))}
+    ${kv('MOS 结温估算',f(loss.tj,0)+' ℃',loss.tj>125?'bad':(loss.tj>100?'warn':'ok'))}
+  </div><div class="hint">应力按 Vin 全范围取最坏值；效率与结温为工程估算，需实测校准。</div></div>`);
+
+  const nearTxt=(n,why)=>n?`<span class="bad">无匹配</span><br><span class="small">参考 ${n.m}（${why}，不满足）</span>`:'<span class="bad">无匹配</span>';
+  let rows='';
+  sel.inds.forEach((x,i)=>{
+    const rr=Math.abs(x.ripMax-x.ripMin)<1e-9?f(x.ripMax,2):f(x.ripMin,2)+'~'+f(x.ripMax,2);
+    const need=`${uH(x.req)}，Iavg ${f(x.iAvg,2)}A，Ipk ${f(x.iPeak,2)}A，Irms ${f(x.iRms,2)}A，纹波率 ${rr}`;
+    if(x.fixed){
+      rows+=`<tr><td>${x.ref} 变压器</td><td>${need}，Np:Ns=${f(R.xfmr.n,2)}:1</td><td><span class="warn">需定制或按规格选型</span></td>
+        <td>—</td><td class="num">—</td></tr>`;return;
+    }
+    rows+=`<tr><td>${x.ref} 电感</td><td>${need}</td>
+      <td>${x.part?x.part.m+'（Isat '+f(x.part.isat,1)+'A / Irms '+f(x.part.irms,1)+'A / DCR '+mO(x.part.dcr)+'）':nearTxt(x.near,x.near?'Isat '+f(x.near.isat,1)+'A / Irms '+f(x.near.irms,1)+'A':'—')}</td>
+      <td>${x.part?link(x.part.c):'—'}</td><td class="num">${x.part?price(x.part.price):'—'}</td></tr>`;
+  });
+  rows+=`<tr><td>主开关 MOS</td><td>耐压 ≥ ${f(sel.mosNeed.vds,0)}V，电流 ≥ ${f(sel.mosNeed.id,1)}A</td>
+      <td>${sel.mos?sel.mos.m+'（'+sel.mos.vds+'V '+sel.mos.id+'A '+mO(sel.mos.rds)+'）':nearTxt(sel.mosNear,sel.mosNear?sel.mosNear.vds+'V':'—')}</td>
+      <td>${sel.mos?link(sel.mos.c):'—'}</td><td class="num">${sel.mos?price(sel.mos.price):'—'}</td></tr>`;
+  rows+=`<tr><td>整流二极管</td><td>耐压 ≥ ${f(sel.dioNeed.vr,0)}V，电流 ≥ ${f(sel.dioNeed.if,1)}A</td>
+      <td>${sel.dio?sel.dio.m+'（'+sel.dio.vr+'V '+sel.dio.if+'A Vf '+f(sel.dio.vf,2)+'V）':nearTxt(sel.dioNear,sel.dioNear?sel.dioNear.vr+'V':'—')}</td>
+      <td>${sel.dio?link(sel.dio.c):'—'}</td><td class="num">${sel.dio?price(sel.dio.price):'—'}</td></tr>`;
+  if(R.cpl) rows+=`<tr><td>耦合电容</td><td>${uF(R.cpl.C)}，耐压 ≥ ${f(R.cpl.V*1.3,0)}V，纹波 ${f(R.cpl.iRms,2)}A</td>
+      <td>${sel.cplC?`${sel.cplC.m}（${f(sel.cplC.C*1e6,0)}µF/${sel.cplC.V}V ${sel.cplC.diel} ${sel.cplC.pkg}）× ${sel.cplC.n}，含 2 倍直流偏压降额`:'<span class="bad">无匹配</span>'}</td>
+      <td>${sel.cplC?link(sel.cplC.c):'—'}</td><td class="num">${sel.cplC?price(sel.cplC.price):'—'}</td></tr>`;
+  rows+=`<tr><td>输入电容</td><td>${uF(R.cin.C)}，耐压 ≥ ${f(R.cin.V*1.3,0)}V，纹波 ${f(R.cin.iRms,2)}A</td>
+      <td>${sel.cinE?sel.cinE.m+' × '+sel.cinE.n:'<span class="bad">无匹配</span>'}</td>
+      <td>${sel.cinE?link(sel.cinE.c):'—'}</td><td class="num">${sel.cinE?price(sel.cinE.price):'—'}</td></tr>`;
+  rows+=`<tr><td>输出电容</td><td>${uF(R.cout.C)}，耐压 ≥ ${f(R.cout.V*1.3,0)}V，纹波 ${f(R.cout.iRms,2)}A</td>
+      <td>${sel.coutE?sel.coutE.m+' × '+sel.coutE.n:(sel.coutC?sel.coutC.m+' × '+sel.coutC.n:'<span class="bad">无匹配</span>')}</td>
+      <td>${sel.coutE?link(sel.coutE.c):(sel.coutC?link(sel.coutC.c):'—')}</td><td class="num">${sel.coutE?price(sel.coutE.price):(sel.coutC?price(sel.coutC.price):'—')}</td></tr>`;
+  h.push(`<div class="card"><h2>器件选型 <span class="tag">自动匹配</span></h2><div class="scroll"><table>
+    <tr><th>类别</th><th>计算需求（含裕量）</th><th>推荐型号</th><th>立创编号</th><th class="num">参考单价</th></tr>
+    ${rows}</table></div>
+    <div class="hint">备选型号可在器件库中按同一需求挑选；点击编号可直接跳转立创搜索页核对现货与价格。</div>
+    ${R.cpl?`<div class="logic"><b>SEPIC 耦合电容选型逻辑</b>
+    <div class="flow">
+      <div class="n"><b>① 算容值</b>　C = Iout × D /（fs × 5% × Vin），按 5% 电压纹波假设，取 Vin 全范围最大值 → Creq</div>
+      <div class="a">▼</div>
+      <div class="n"><b>② 校耐压</b>　≥ 1.3 × Vin 最大值；耦合电容稳态电压 ≈ Vin，不是 Vin + Vout</div>
+      <div class="a">▼</div>
+      <div class="n dec"><b>库内有耐压达标的 MLCC？</b></div>
+      <div class="br">
+        <div><div class="lbl">是 ▼</div><div class="n"><b>③ 选型</b>　颗数 n = ⌈Creq / C⌉，颗数最少 → 耐压最低</div><div class="a">▼</div></div>
+        <div><div class="lbl">否 ▼</div><div class="n warn">无匹配：提示按规格关键词搜索，流程结束</div></div>
+      </div>
+      <div class="n"><b>④ 降额</b>　n × 2，补偿 MLCC 直流偏压下的容值衰减</div>
+      <div class="a">▼</div>
+      <div class="n"><b>⑤ 校纹波</b>　Irms = Iout × √(D / (1 − D))，单颗 Irms ÷ n 须 ≤ 规格书纹波电流（库内无参数，人工核对）</div>
+      <div class="a">▼</div>
+      <div class="n dec"><b>颗数 n &gt; 6 ？</b></div>
+      <div class="br">
+        <div><div class="lbl">是 ▼</div><div class="n warn">减容路径：① 纹波放宽到 10% ② fs 提高到 2 倍 ③ 改薄膜电容；改参后重算</div></div>
+        <div><div class="lbl">否 ▼</div><div class="n ok">输出到 BOM：C1…Cn</div></div>
+      </div>
+    </div>
+    <ul>
+      <li>对电感的影响：电压纹波 ΔV = Iout × D /（fs × C）越大，加在 L1 / L2 上的电压偏离越大，电感电流脉动与环路噪声随之上升；5% 是折中值。</li>
+      <li>薄膜电容怎么选：容值仍按同一公式，但直流偏压下容值基本不衰减，颗数 = ⌈Creq / C⌉ 即可（通常 1–2 颗）；材质选聚丙烯（PP/MKP），低 ESR、纹波能力高；耐压同样 ≥ 1.3 × Vin，并核对额定纹波电流与 dv/dt；代价是体积与成本明显高于 MLCC。</li>
+      <li>为什么不用电解电容：ESR 高、纹波电流能力有限且有极性，而耦合电容要承受高频脉动电流。</li>
+      <li>与电感取值的配合：电感纹波 ΔI = Vin × D /（fs × L）与耦合电容容值相互独立；电感取大只降低电感纹波，不会减小耦合电容所需的容值与纹波电流。</li>
+    </ul></div>`:''}</div>`);
+
+  const P=loss.P,tot=P.total||1;
+  const lr=[['MOS 导通损耗',P.cond],['MOS 开关损耗（含栅极驱动与 Coss）',P.sw],['二极管导通损耗',P.dio],['电感 DCR 损耗',P.ind],['电容 ESR 损耗',P.cap]]
+    .map(r=>`<tr><td>${r[0]}</td><td class="num">${f(r[1],3)} W</td><td class="num">${f(r[1]/tot*100,1)} %</td></tr>`).join('');
+  h.push(`<div class="card"><h2>损耗与效率估算 <span class="tag">${f(loss.eta*100,1)} %</span></h2><div class="scroll"><table>
+    <tr><th>项目</th><th class="num">功率</th><th class="num">占比</th></tr>${lr}
+    <tr><th>合计</th><th class="num">${f(P.total,3)} W</th><th class="num">100 %</th></tr></table></div>
+    <div class="hint">开关损耗按 tr+tf=${f(I.tsw*1e9,0)}ns、栅极驱动 12V 估算；结温按所选散热条件 ${I.sink} ℃/W 计算。</div></div>`);
+
+  const ck=[];
+  const chk=(ok,txt,warn)=>ck.push(`<li class="${ok?'ok':(warn?'warn':'bad')}">${txt}</li>`);
+  if(sel.mos) chk(sel.mos.vds>=R.mos.vds*VM,`MOS 耐压裕量 ${f(sel.mos.vds/R.mos.vds,2)} 倍（要求 ≥${VM}）`,sel.mos.vds>=R.mos.vds*1.2);
+  if(sel.dio) chk(sel.dio.vr>=R.dio.vr*VM,`二极管耐压裕量 ${f(sel.dio.vr/R.dio.vr,2)} 倍（要求 ≥${VM}）`,sel.dio.vr>=R.dio.vr*1.2);
+  sel.inds.forEach(x=>{ if(x.part&&x.part.isat) chk(x.part.isat>=x.iPeak*1.2,
+    `${x.ref} 饱和电流裕量 ${f(x.part.isat/x.iPeak,2)} 倍（Ipk ${f(x.iPeak,2)}A，要求 ≥1.2）`,x.part.isat>=x.iPeak*1.05); });
+  if(sel.coutE) chk(sel.coutE.n*sel.coutE.irip>=R.cout.iRms,
+    `输出电容纹波能力 ${f(sel.coutE.n*sel.coutE.irip,2)}A ≥ 需求 ${f(R.cout.iRms,2)}A`,sel.coutE.n*sel.coutE.irip>=R.cout.iRms*0.8);
+  chk(loss.tj<=125,`MOS 结温估算 ${f(loss.tj,0)}℃（上限 125℃）`,loss.tj<=110);
+  if(R.cpl&&sel.cplC) ck.push(`<li class="warn">耦合电容实配 ${sel.cplC.n} 颗 × ${f(sel.cplC.C*1e6,0)}µF/${sel.cplC.V}V ${sel.cplC.diel} ${sel.cplC.pkg}（标称 ${f(sel.cplC.C*sel.cplC.n*1e6,0)}µF），单颗纹波约 ${f(R.cpl.iRms/sel.cplC.n,2)}A；`+
+    `库内 MLCC 未录纹波电流参数，须按规格书核对：① 单颗纹波电流 ≥ ${f(R.cpl.iRms/sel.cplC.n,2)}A；② ${f(R.cpl.V,0)}V 偏压下有效容值 × ${sel.cplC.n} ≥ ${uF(R.cpl.C)}。</li>`);
+  R.warn.concat(sel.warns).forEach(w=>ck.push(`<li class="warn">${w}</li>`));
+  h.push(`<div class="card"><h2>校验与风险</h2><ul class="notes">${ck.join('')}</ul></div>`);
+
+  const br=bom.rows.map(r=>`<tr><td>${r.comment}</td><td>${r.desc}</td><td>${r.des}</td><td>${r.fp}</td>
+      <td class="num">${r.qty}</td><td>${link(r.c)}</td><td class="num">${price(r.price)}</td>
+      <td class="num">${r.price!==null?'¥'+f(r.price*r.qty,3):'—'}</td></tr>`).join('');
+  h.push(`<div class="card"><h2>BOM 清单 <span class="tag">嘉立创格式</span></h2><div class="scroll"><table>
+    <tr><th>Comment</th><th>Description</th><th>Designator</th><th>Footprint</th><th class="num">Qty</th>
+    <th>编号</th><th class="num">参考单价</th><th class="num">小计</th></tr>${br}</table></div>
+    <div class="hint">已取价部分合计 <b>¥${f(bom.total,2)}</b>，另有 ${bom.unpriced} 项未取价（以立创实时价为准）。
+    导出 CSV 列顺序为 Comment / Description / Designator / Footprint / LibRef / Pins / Quantity / 编号，符合嘉立创 SMT BOM 规范。</div></div>`);
+
+  document.getElementById('out').innerHTML=h.join('');
+}
+
+/* ---------- 导出 ---------- */
+const csvEsc=s=>{s=String(s??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+function bomCsv(bom){
+  const head=['Comment','Description','Designator','Footprint','LibRef','Pins','Quantity','编号'];
+  const lines=[head.join(',')].concat(bom.rows.map(r=>[r.comment,r.desc,r.des,r.fp,'','',r.qty,r.c].map(csvEsc).join(',')));
+  return '\uFEFF'+lines.join('\r\n');
+}
+function download(name,text){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));
+  a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},0);
+}
+
+/* ---------- 事件 ---------- */
+function run(){
+  const out=document.getElementById('out');
+  try{
+    const I=readInputs(), R0=calcCore(I), {sel,R}=buildSel(I,R0), loss=calcLoss(I,R,sel), bom=buildBom(I,R,sel);
+    LAST={I,R,sel,loss,bom};
+    render(I,R,sel,loss,bom);
+  }catch(e){
+    out.innerHTML=`<div class="card"><h2 class="bad">计算失败</h2><div>${e.message}</div></div>`;
+  }
+}
+function demo(){
+  const set=(id,v)=>document.getElementById(id).value=v;
+  set('topo','sepic');set('vinMin',12);set('vinMax',24);set('vout',24);set('iout',5);
+  set('fs',150);set('eta',90);set('rip',0.7);set('vrip',100);set('ta',40);set('tsw',60);
+  set('sink','12');set('capType','elec');set('bomOpt','mcu');
+  document.getElementById('fbBox').style.display='none';
+  run();
+}
+document.getElementById('btnCalc').addEventListener('click',run);
+document.getElementById('btnDemo').addEventListener('click',demo);
+document.getElementById('topo').addEventListener('change',e=>{
+  document.getElementById('fbBox').style.display=e.target.value==='flyback'?'block':'none';
+});
+document.getElementById('btnCsv').addEventListener('click',()=>{
+  if(!LAST){alert('请先计算');return;}
+  download('BOM_'+LAST.R.topo+'_'+LAST.I.vout+'V'+LAST.I.iout+'A.csv',bomCsv(LAST.bom));
+});
+document.getElementById('btnCopy').addEventListener('click',async()=>{
+  if(!LAST){alert('请先计算');return;}
+  const t=bomCsv(LAST.bom).replace(/^\uFEFF/,'');
+  try{await navigator.clipboard.writeText(t);alert('BOM 已复制到剪贴板');}
+  catch(e){alert('复制失败，请改用导出 CSV');}
+});
+/* 支持用 URL 参数预置输入，便于分享设计链接：?topo=boost&vinMin=12&vout=48 */
+(function(){
+  const q=new URLSearchParams(location.search);
+  if(!q.toString()){demo();return;}
+  q.forEach((v,k)=>{const el=document.getElementById(k);if(el)el.value=v;});
+  document.getElementById('fbBox').style.display=document.getElementById('topo').value==='flyback'?'block':'none';
+  run();
+})();
+</script>
+</body>
+</html>
