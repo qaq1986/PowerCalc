@@ -704,6 +704,7 @@ function render(I,R,sel,loss,bom){
     导出 CSV 列顺序为 Comment / Description / Designator / Footprint / LibRef / Pins / Quantity / 编号，符合嘉立创 SMT BOM 规范。</div></div>`);
 
   document.getElementById('out').innerHTML=h.join('');
+  applyCardState();
 }
 
 /* ---------- 导出 ---------- */
@@ -750,12 +751,31 @@ btnFold.addEventListener('click',()=>{
   const folded=document.body.classList.toggle('folded');
   btnFold.textContent=folded?'设置':'收起';
 });
-/* 结果卡片：点击标题展开 / 收起 */
+/* 结果卡片：点击标题展开 / 收起，折叠状态记入 localStorage */
+const CARD_KEY='powercalc.collapsed';
+const cardTitle=h2=>((h2.firstChild&&h2.firstChild.textContent)||h2.textContent||'').trim();
+function readCollapsed(){
+  try{return new Set(JSON.parse(localStorage.getItem(CARD_KEY)||'[]'));}catch(e){return new Set();}
+}
+function writeCollapsed(set){
+  try{localStorage.setItem(CARD_KEY,JSON.stringify(Array.from(set)));}catch(e){}
+}
+function applyCardState(){
+  const set=readCollapsed();
+  document.querySelectorAll('#out .card').forEach(card=>{
+    const h2=card.querySelector('h2');
+    if(h2) card.classList.toggle('closed',set.has(cardTitle(h2)));
+  });
+}
 document.getElementById('out').addEventListener('click',e=>{
   const h2=e.target.closest('h2');
   if(!h2)return;
   const card=h2.parentElement;
-  if(card&&card.classList.contains('card'))card.classList.toggle('closed');
+  if(!card||!card.classList.contains('card'))return;
+  card.classList.toggle('closed');
+  const set=readCollapsed(), k=cardTitle(h2);
+  if(card.classList.contains('closed')) set.add(k); else set.delete(k);
+  writeCollapsed(set);
 });
 document.getElementById('btnCsv').addEventListener('click',()=>{
   if(!LAST){alert('请先计算');return;}
