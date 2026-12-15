@@ -16,8 +16,20 @@ body{margin:0;background:var(--bg);color:var(--text);
 header{background:#12324f;color:#fff;padding:16px 24px}
 header h1{margin:0;font-size:19px;font-weight:600}
 header p{margin:4px 0 0;font-size:12.5px;opacity:.82}
-main{display:grid;grid-template-columns:330px 1fr;gap:16px;padding:16px 24px;align-items:start}
-@media(max-width:980px){main{grid-template-columns:1fr}}
+main{display:grid;grid-template-columns:380px minmax(0,1fr);gap:18px;padding:16px 24px;align-items:start}
+.side{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);
+  overflow-y:auto;overscroll-behavior:contain}
+.side::-webkit-scrollbar{width:6px}
+.side::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}
+#out{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;
+  align-content:start;align-items:start;grid-auto-flow:dense}
+#out .card{margin-bottom:0}
+#out .card.wide{grid-column:1/-1}
+.grp{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.grp:first-child{margin-top:6px;padding-top:0;border-top:0}
+.grp h3{margin:0 0 4px;font-size:11.5px;font-weight:600;color:var(--main);letter-spacing:.4px}
+.fold{display:none;margin-left:auto;font-size:11.5px;padding:3px 9px;border-radius:4px;
+  background:#fff;border:1px solid var(--line);color:var(--sub)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-bottom:14px}
 .card h2{margin:0 0 10px;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
 .card h2 .tag{font-size:11px;font-weight:400;background:var(--chip);color:var(--main);
@@ -47,7 +59,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 ul.notes{margin:6px 0 0;padding-left:18px}
 ul.notes li{margin:3px 0;font-size:12.5px}
 .logic{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--main);
-  border-radius:6px;background:#f8fafc}
+  border-radius:6px;background:#f8fafc;max-width:820px}
 .logic b{display:block;margin-bottom:4px;font-size:13px}
 .logic ul{margin:0;padding-left:18px}
 .logic li{margin:4px 0;font-size:12.5px;line-height:1.6}
@@ -65,6 +77,32 @@ a:hover{text-decoration:underline}
 .small{font-size:11.5px;color:var(--sub)}
 .empty{color:var(--sub);font-size:13px;padding:8px 0}
 .scroll{overflow-x:auto}
+.swipe{display:none}
+@media(max-width:1200px){main{grid-template-columns:338px minmax(0,1fr)}}
+@media(max-width:980px){
+  main{display:flex;flex-direction:column;gap:12px;padding:12px}
+  .side{display:contents}
+  .side .card{margin-bottom:0}
+  #out{order:2;grid-template-columns:minmax(0,1fr)}
+  .side > .card:last-child{order:3}
+  #out .card.wide{grid-column:auto}
+  .fold{display:inline-block}
+  body.folded .inputs{display:none}
+  header{padding:12px 16px}
+  header h1{font-size:17px}
+  header p{font-size:11.5px}
+  .card{padding:12px 13px}
+  .kv{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .kv b{font-size:13px}
+  table{font-size:12px}
+  th,td{padding:4px 6px}
+  .btns button{flex:1 1 auto}
+  .swipe{display:block;font-size:11.5px;color:var(--sub);margin-top:5px}
+}
+@media(max-width:560px){
+  .row2{grid-template-columns:1fr}
+  .flow .br{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
@@ -74,66 +112,80 @@ a:hover{text-decoration:underline}
 </header>
 
 <main>
-<section>
+<section class="side">
   <div class="card">
-    <h2>设计规格 <span class="tag">输入</span></h2>
-    <label><b>拓扑</b></label>
-    <select id="topo">
-      <option value="buck">Buck 降压</option>
-      <option value="boost">Boost 升压</option>
-      <option value="buckboost">Buck-Boost 升降压（非隔离）</option>
-      <option value="sepic" selected>SEPIC 升降压（同极性）</option>
-      <option value="flyback">反激 Flyback（隔离）</option>
-    </select>
-
-    <div class="row2">
-      <div><label><b>Vin 最小</b> (V)</label><input id="vinMin" type="number" step="0.1" value="12"></div>
-      <div><label><b>Vin 最大</b> (V)</label><input id="vinMax" type="number" step="0.1" value="24"></div>
-    </div>
-    <div class="row2">
-      <div><label><b>Vout</b> (V)</label><input id="vout" type="number" step="0.1" value="24"></div>
-      <div><label><b>Iout</b> (A)</label><input id="iout" type="number" step="0.1" value="5"></div>
-    </div>
-    <div class="row2">
-      <div><label><b>开关频率 fs</b> (kHz)</label><input id="fs" type="number" step="1" value="150"></div>
-      <div><label><b>预估效率 η</b> (%)</label><input id="eta" type="number" step="0.5" value="90"></div>
-    </div>
-    <div class="row2">
-      <div><label><b>电感纹波率</b> (ΔI/I)</label><input id="rip" type="number" step="0.05" value="0.3"></div>
-      <div><label><b>输出纹波目标</b> (mV)</label><input id="vrip" type="number" step="10" value="100"></div>
-    </div>
-    <div class="row2">
-      <div><label><b>环境温度 Ta</b> (℃)</label><input id="ta" type="number" step="1" value="40"></div>
-      <div><label><b>MOS 开关时间 tr+tf</b> (ns)</label><input id="tsw" type="number" step="5" value="60"></div>
-    </div>
-    <div id="fbBox" style="display:none">
-      <div class="row2">
-        <div><label><b>最大占空比 Dmax</b></label><input id="dmax" type="number" step="0.01" value="0.45"></div>
-        <div><label><b>次级整流 Vf</b> (V)</label><input id="vf" type="number" step="0.05" value="0.7"></div>
-      </div>
-      <div class="hint">反激的变压器需定制或按规格选型，本工具只给出电参数与绕组规格。</div>
-    </div>
-    <div class="row2">
-      <div><label><b>MOS 散热</b></label>
-        <select id="sink">
-          <option value="62">无散热片 (62 ℃/W)</option>
-          <option value="12" selected>小散热片 (12 ℃/W)</option>
-          <option value="5">大散热片 (5 ℃/W)</option>
+    <h2>设计规格 <span class="tag">输入</span><button type="button" class="fold" id="btnFold">收起</button></h2>
+    <div class="inputs">
+      <div class="grp">
+        <h3>拓扑</h3>
+        <select id="topo">
+          <option value="buck">Buck 降压</option>
+          <option value="boost">Boost 升压</option>
+          <option value="buckboost">Buck-Boost 升降压（非隔离）</option>
+          <option value="sepic" selected>SEPIC 升降压（同极性）</option>
+          <option value="flyback">反激 Flyback（隔离）</option>
         </select>
       </div>
-      <div><label><b>输出电容类型</b></label>
-        <select id="capType">
-          <option value="elec" selected>电解 + 陶瓷</option>
-          <option value="mlcc">全陶瓷 MLCC</option>
+      <div class="grp">
+        <h3>输入 / 输出</h3>
+        <div class="row2">
+          <div><label><b>Vin 最小</b> (V)</label><input id="vinMin" type="number" step="0.1" value="12"></div>
+          <div><label><b>Vin 最大</b> (V)</label><input id="vinMax" type="number" step="0.1" value="24"></div>
+        </div>
+        <div class="row2">
+          <div><label><b>Vout</b> (V)</label><input id="vout" type="number" step="0.1" value="24"></div>
+          <div><label><b>Iout</b> (A)</label><input id="iout" type="number" step="0.1" value="5"></div>
+        </div>
+      </div>
+      <div class="grp">
+        <h3>开关与纹波</h3>
+        <div class="row2">
+          <div><label><b>开关频率 fs</b> (kHz)</label><input id="fs" type="number" step="1" value="150"></div>
+          <div><label><b>预估效率 η</b> (%)</label><input id="eta" type="number" step="0.5" value="90"></div>
+        </div>
+        <div class="row2">
+          <div><label><b>电感纹波率</b> (ΔI/I)</label><input id="rip" type="number" step="0.05" value="0.3"></div>
+          <div><label><b>输出纹波目标</b> (mV)</label><input id="vrip" type="number" step="10" value="100"></div>
+        </div>
+      </div>
+      <div class="grp">
+        <h3>器件与散热</h3>
+        <div class="row2">
+          <div><label><b>环境温度 Ta</b> (℃)</label><input id="ta" type="number" step="1" value="40"></div>
+          <div><label><b>MOS 开关时间 tr+tf</b> (ns)</label><input id="tsw" type="number" step="5" value="60"></div>
+        </div>
+        <div id="fbBox" style="display:none">
+          <div class="row2">
+            <div><label><b>最大占空比 Dmax</b></label><input id="dmax" type="number" step="0.01" value="0.45"></div>
+            <div><label><b>次级整流 Vf</b> (V)</label><input id="vf" type="number" step="0.05" value="0.7"></div>
+          </div>
+          <div class="hint">反激的变压器需定制或按规格选型，本工具只给出电参数与绕组规格。</div>
+        </div>
+        <div class="row2">
+          <div><label><b>MOS 散热</b></label>
+            <select id="sink">
+              <option value="62">无散热片 (62 ℃/W)</option>
+              <option value="12" selected>小散热片 (12 ℃/W)</option>
+              <option value="5">大散热片 (5 ℃/W)</option>
+            </select>
+          </div>
+          <div><label><b>输出电容类型</b></label>
+            <select id="capType">
+              <option value="elec" selected>电解 + 陶瓷</option>
+              <option value="mlcc">全陶瓷 MLCC</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="grp">
+        <h3>BOM 模块</h3>
+        <select id="bomOpt">
+          <option value="power">功率级 + 驱动 + 反馈</option>
+          <option value="mcu" selected>再加 MCU 最小系统</option>
+          <option value="full">再加 MCU + 辅助电源</option>
         </select>
       </div>
     </div>
-    <label><b>BOM 附加模块</b></label>
-    <select id="bomOpt">
-      <option value="power">功率级 + 驱动 + 反馈</option>
-      <option value="mcu" selected>再加 MCU 最小系统</option>
-      <option value="full">再加 MCU + 辅助电源</option>
-    </select>
 
     <div class="btns">
       <button class="primary" id="btnCalc">计算并选型</button>
@@ -156,7 +208,7 @@ a:hover{text-decoration:underline}
 </section>
 
 <section id="out">
-  <div class="card"><div class="empty">填写左侧规格后点击「计算并选型」。</div></div>
+  <div class="card wide"><div class="empty">填写左侧规格后点击「计算并选型」。</div></div>
 </section>
 </main>
 
@@ -572,9 +624,9 @@ function render(I,R,sel,loss,bom){
   rows+=`<tr><td>输出电容</td><td>${uF(R.cout.C)}，耐压 ≥ ${f(R.cout.V*1.3,0)}V，纹波 ${f(R.cout.iRms,2)}A</td>
       <td>${sel.coutE?sel.coutE.m+' × '+sel.coutE.n:(sel.coutC?sel.coutC.m+' × '+sel.coutC.n:'<span class="bad">无匹配</span>')}</td>
       <td>${sel.coutE?link(sel.coutE.c):(sel.coutC?link(sel.coutC.c):'—')}</td><td class="num">${sel.coutE?price(sel.coutE.price):(sel.coutC?price(sel.coutC.price):'—')}</td></tr>`;
-  h.push(`<div class="card"><h2>器件选型 <span class="tag">自动匹配</span></h2><div class="scroll"><table>
+  h.push(`<div class="card wide"><h2>器件选型 <span class="tag">自动匹配</span></h2><div class="scroll"><table>
     <tr><th>类别</th><th>计算需求（含裕量）</th><th>推荐型号</th><th>立创编号</th><th class="num">参考单价</th></tr>
-    ${rows}</table></div>
+    ${rows}</table></div><div class="swipe">表格可左右滑动查看完整列</div>
     <div class="hint">备选型号可在器件库中按同一需求挑选；点击编号可直接跳转立创搜索页核对现货与价格。</div>
     ${R.cpl?`<div class="logic"><b>SEPIC 耦合电容选型逻辑</b>
     <div class="flow">
@@ -624,14 +676,15 @@ function render(I,R,sel,loss,bom){
   if(R.cpl&&sel.cplC) ck.push(`<li class="warn">耦合电容实配 ${sel.cplC.n} 颗 × ${f(sel.cplC.C*1e6,0)}µF/${sel.cplC.V}V ${sel.cplC.diel} ${sel.cplC.pkg}（标称 ${f(sel.cplC.C*sel.cplC.n*1e6,0)}µF），单颗纹波约 ${f(R.cpl.iRms/sel.cplC.n,2)}A；`+
     `库内 MLCC 未录纹波电流参数，须按规格书核对：① 单颗纹波电流 ≥ ${f(R.cpl.iRms/sel.cplC.n,2)}A；② ${f(R.cpl.V,0)}V 偏压下有效容值 × ${sel.cplC.n} ≥ ${uF(R.cpl.C)}。</li>`);
   R.warn.concat(sel.warns).forEach(w=>ck.push(`<li class="warn">${w}</li>`));
-  h.push(`<div class="card"><h2>校验与风险</h2><ul class="notes">${ck.join('')}</ul></div>`);
+  h.push(`<div class="card wide"><h2>校验与风险</h2><ul class="notes">${ck.join('')}</ul></div>`);
 
   const br=bom.rows.map(r=>`<tr><td>${r.comment}</td><td>${r.desc}</td><td>${r.des}</td><td>${r.fp}</td>
       <td class="num">${r.qty}</td><td>${link(r.c)}</td><td class="num">${price(r.price)}</td>
       <td class="num">${r.price!==null?'¥'+f(r.price*r.qty,3):'—'}</td></tr>`).join('');
-  h.push(`<div class="card"><h2>BOM 清单 <span class="tag">嘉立创格式</span></h2><div class="scroll"><table>
+  h.push(`<div class="card wide"><h2>BOM 清单 <span class="tag">嘉立创格式</span></h2><div class="scroll"><table>
     <tr><th>Comment</th><th>Description</th><th>Designator</th><th>Footprint</th><th class="num">Qty</th>
     <th>编号</th><th class="num">参考单价</th><th class="num">小计</th></tr>${br}</table></div>
+    <div class="swipe">表格可左右滑动查看完整列</div>
     <div class="hint">已取价部分合计 <b>¥${f(bom.total,2)}</b>，另有 ${bom.unpriced} 项未取价（以立创实时价为准）。
     导出 CSV 列顺序为 Comment / Description / Designator / Footprint / LibRef / Pins / Quantity / 编号，符合嘉立创 SMT BOM 规范。</div></div>`);
 
@@ -660,7 +713,7 @@ function run(){
     LAST={I,R,sel,loss,bom};
     render(I,R,sel,loss,bom);
   }catch(e){
-    out.innerHTML=`<div class="card"><h2 class="bad">计算失败</h2><div>${e.message}</div></div>`;
+    out.innerHTML=`<div class="card wide"><h2 class="bad">计算失败</h2><div>${e.message}</div></div>`;
   }
 }
 function demo(){
@@ -675,6 +728,12 @@ document.getElementById('btnCalc').addEventListener('click',run);
 document.getElementById('btnDemo').addEventListener('click',demo);
 document.getElementById('topo').addEventListener('change',e=>{
   document.getElementById('fbBox').style.display=e.target.value==='flyback'?'block':'none';
+});
+/* 窄屏折叠输入面板，便于直接看结果 */
+const btnFold=document.getElementById('btnFold');
+btnFold.addEventListener('click',()=>{
+  const folded=document.body.classList.toggle('folded');
+  btnFold.textContent=folded?'设置':'收起';
 });
 document.getElementById('btnCsv').addEventListener('click',()=>{
   if(!LAST){alert('请先计算');return;}
