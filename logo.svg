@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="PowerCalc">
+  <rect width="128" height="128" rx="28" fill="#12324f"/>
+  <path d="M30 92V76h22V60h22V44h24" fill="none" stroke="#4d9aff" stroke-width="10"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="98" cy="44" r="7" fill="#ffffff"/>
+</svg>

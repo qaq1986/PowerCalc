@@ -1,4 +1,8 @@
-# PowerCalc · 电源设计计算器
+<p align="center">
+  <img src="logo.svg" width="96" height="96" alt="PowerCalc logo">
+</p>
+
+<h1 align="center">PowerCalc · 电源设计计算器</h1>
 
 单文件离线网页工具：输入电源规格，输出关键参数与应力、国产器件选型和可直接下单的嘉立创 BOM。
 
