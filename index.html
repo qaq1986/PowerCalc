@@ -34,6 +34,11 @@ main{display:grid;grid-template-columns:380px minmax(0,1fr);gap:18px;padding:16p
 .card h2{margin:0 0 10px;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
 .card h2 .tag{font-size:11px;font-weight:400;background:var(--chip);color:var(--main);
   padding:1px 7px;border-radius:10px}
+#out .card > h2{cursor:pointer;user-select:none}
+#out .card > h2::after{content:"▾";margin-left:auto;font-size:11px;color:var(--sub);
+  transition:transform .15s}
+#out .card.closed > h2::after{transform:rotate(-90deg)}
+#out .card.closed > *:not(h2){display:none}
 label{display:block;font-size:12.5px;color:var(--sub);margin:9px 0 3px}
 label b{color:var(--text);font-weight:600}
 input,select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:5px;
@@ -744,6 +749,13 @@ const btnFold=document.getElementById('btnFold');
 btnFold.addEventListener('click',()=>{
   const folded=document.body.classList.toggle('folded');
   btnFold.textContent=folded?'设置':'收起';
+});
+/* 结果卡片：点击标题展开 / 收起 */
+document.getElementById('out').addEventListener('click',e=>{
+  const h2=e.target.closest('h2');
+  if(!h2)return;
+  const card=h2.parentElement;
+  if(card&&card.classList.contains('card'))card.classList.toggle('closed');
 });
 document.getElementById('btnCsv').addEventListener('click',()=>{
   if(!LAST){alert('请先计算');return;}
