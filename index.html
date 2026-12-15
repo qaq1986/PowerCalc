@@ -51,6 +51,8 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}
 th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
 th{background:#f2f5f9;font-weight:600;white-space:nowrap}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.tot{background:#f6f8fb}
+tr.tot th,tr.tot td{font-weight:600}
 .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
 .kv div{background:#f8fafc;border:1px solid var(--line);border-radius:6px;padding:7px 9px}
 .kv span{display:block;font-size:11.5px;color:var(--sub)}
@@ -77,7 +79,6 @@ a:hover{text-decoration:underline}
 .small{font-size:11.5px;color:var(--sub)}
 .empty{color:var(--sub);font-size:13px;padding:8px 0}
 .scroll{overflow-x:auto}
-.swipe{display:none}
 @media(max-width:1200px){main{grid-template-columns:338px minmax(0,1fr)}}
 @media(max-width:980px){
   main{display:flex;flex-direction:column;gap:12px;padding:12px}
@@ -97,7 +98,17 @@ a:hover{text-decoration:underline}
   table{font-size:12px}
   th,td{padding:4px 6px}
   .btns button{flex:1 1 auto}
-  .swipe{display:block;font-size:11.5px;color:var(--sub);margin-top:5px}
+  .stack tr.hdr{display:none}
+  .stack tr{display:block;border:1px solid var(--line);border-radius:7px;
+    background:#fff;padding:6px 10px;margin-bottom:8px}
+  .stack td{display:grid;grid-template-columns:82px minmax(0,1fr);gap:8px;align-items:baseline;
+    border:0;border-bottom:1px dashed var(--line);padding:5px 0;text-align:left}
+  .stack tr td:last-child{border-bottom:0}
+  .stack td::before{content:attr(data-label);font-size:11.5px;color:var(--sub)}
+  .stack td:empty{display:none}
+  .stack tr.tot{background:#f8fafc}
+  .stack tr.tot th{display:block;border:0;background:none;padding:0 0 4px;
+    white-space:normal;font-size:12px}
 }
 @media(max-width:560px){
   .row2{grid-template-columns:1fr}
@@ -602,31 +613,31 @@ function render(I,R,sel,loss,bom){
     const rr=Math.abs(x.ripMax-x.ripMin)<1e-9?f(x.ripMax,2):f(x.ripMin,2)+'~'+f(x.ripMax,2);
     const need=`${uH(x.req)}，Iavg ${f(x.iAvg,2)}A，Ipk ${f(x.iPeak,2)}A，Irms ${f(x.iRms,2)}A，纹波率 ${rr}`;
     if(x.fixed){
-      rows+=`<tr><td>${x.ref} 变压器</td><td>${need}，Np:Ns=${f(R.xfmr.n,2)}:1</td><td><span class="warn">需定制或按规格选型</span></td>
-        <td>—</td><td class="num">—</td></tr>`;return;
+      rows+=`<tr><td data-label="类别">${x.ref} 变压器</td><td data-label="计算需求">${need}，Np:Ns=${f(R.xfmr.n,2)}:1</td><td data-label="推荐型号"><span class="warn">需定制或按规格选型</span></td>
+        <td data-label="立创编号">—</td><td class="num" data-label="参考单价">—</td></tr>`;return;
     }
-    rows+=`<tr><td>${x.ref} 电感</td><td>${need}</td>
-      <td>${x.part?x.part.m+'（Isat '+f(x.part.isat,1)+'A / Irms '+f(x.part.irms,1)+'A / DCR '+mO(x.part.dcr)+'）':nearTxt(x.near,x.near?'Isat '+f(x.near.isat,1)+'A / Irms '+f(x.near.irms,1)+'A':'—')}</td>
-      <td>${x.part?link(x.part.c):'—'}</td><td class="num">${x.part?price(x.part.price):'—'}</td></tr>`;
+    rows+=`<tr><td data-label="类别">${x.ref} 电感</td><td data-label="计算需求">${need}</td>
+      <td data-label="推荐型号">${x.part?x.part.m+'（Isat '+f(x.part.isat,1)+'A / Irms '+f(x.part.irms,1)+'A / DCR '+mO(x.part.dcr)+'）':nearTxt(x.near,x.near?'Isat '+f(x.near.isat,1)+'A / Irms '+f(x.near.irms,1)+'A':'—')}</td>
+      <td data-label="立创编号">${x.part?link(x.part.c):'—'}</td><td class="num" data-label="参考单价">${x.part?price(x.part.price):'—'}</td></tr>`;
   });
-  rows+=`<tr><td>主开关 MOS</td><td>耐压 ≥ ${f(sel.mosNeed.vds,0)}V，电流 ≥ ${f(sel.mosNeed.id,1)}A</td>
-      <td>${sel.mos?sel.mos.m+'（'+sel.mos.vds+'V '+sel.mos.id+'A '+mO(sel.mos.rds)+'）':nearTxt(sel.mosNear,sel.mosNear?sel.mosNear.vds+'V':'—')}</td>
-      <td>${sel.mos?link(sel.mos.c):'—'}</td><td class="num">${sel.mos?price(sel.mos.price):'—'}</td></tr>`;
-  rows+=`<tr><td>整流二极管</td><td>耐压 ≥ ${f(sel.dioNeed.vr,0)}V，电流 ≥ ${f(sel.dioNeed.if,1)}A</td>
-      <td>${sel.dio?sel.dio.m+'（'+sel.dio.vr+'V '+sel.dio.if+'A Vf '+f(sel.dio.vf,2)+'V）':nearTxt(sel.dioNear,sel.dioNear?sel.dioNear.vr+'V':'—')}</td>
-      <td>${sel.dio?link(sel.dio.c):'—'}</td><td class="num">${sel.dio?price(sel.dio.price):'—'}</td></tr>`;
-  if(R.cpl) rows+=`<tr><td>耦合电容</td><td>${uF(R.cpl.C)}，耐压 ≥ ${f(R.cpl.V*1.3,0)}V，纹波 ${f(R.cpl.iRms,2)}A</td>
-      <td>${sel.cplC?`${sel.cplC.m}（${f(sel.cplC.C*1e6,0)}µF/${sel.cplC.V}V ${sel.cplC.diel} ${sel.cplC.pkg}）× ${sel.cplC.n}，含 2 倍直流偏压降额`:'<span class="bad">无匹配</span>'}</td>
-      <td>${sel.cplC?link(sel.cplC.c):'—'}</td><td class="num">${sel.cplC?price(sel.cplC.price):'—'}</td></tr>`;
-  rows+=`<tr><td>输入电容</td><td>${uF(R.cin.C)}，耐压 ≥ ${f(R.cin.V*1.3,0)}V，纹波 ${f(R.cin.iRms,2)}A</td>
-      <td>${sel.cinE?sel.cinE.m+' × '+sel.cinE.n:'<span class="bad">无匹配</span>'}</td>
-      <td>${sel.cinE?link(sel.cinE.c):'—'}</td><td class="num">${sel.cinE?price(sel.cinE.price):'—'}</td></tr>`;
-  rows+=`<tr><td>输出电容</td><td>${uF(R.cout.C)}，耐压 ≥ ${f(R.cout.V*1.3,0)}V，纹波 ${f(R.cout.iRms,2)}A</td>
-      <td>${sel.coutE?sel.coutE.m+' × '+sel.coutE.n:(sel.coutC?sel.coutC.m+' × '+sel.coutC.n:'<span class="bad">无匹配</span>')}</td>
-      <td>${sel.coutE?link(sel.coutE.c):(sel.coutC?link(sel.coutC.c):'—')}</td><td class="num">${sel.coutE?price(sel.coutE.price):(sel.coutC?price(sel.coutC.price):'—')}</td></tr>`;
-  h.push(`<div class="card wide"><h2>器件选型 <span class="tag">自动匹配</span></h2><div class="scroll"><table>
-    <tr><th>类别</th><th>计算需求（含裕量）</th><th>推荐型号</th><th>立创编号</th><th class="num">参考单价</th></tr>
-    ${rows}</table></div><div class="swipe">表格可左右滑动查看完整列</div>
+  rows+=`<tr><td data-label="类别">主开关 MOS</td><td data-label="计算需求">耐压 ≥ ${f(sel.mosNeed.vds,0)}V，电流 ≥ ${f(sel.mosNeed.id,1)}A</td>
+      <td data-label="推荐型号">${sel.mos?sel.mos.m+'（'+sel.mos.vds+'V '+sel.mos.id+'A '+mO(sel.mos.rds)+'）':nearTxt(sel.mosNear,sel.mosNear?sel.mosNear.vds+'V':'—')}</td>
+      <td data-label="立创编号">${sel.mos?link(sel.mos.c):'—'}</td><td class="num" data-label="参考单价">${sel.mos?price(sel.mos.price):'—'}</td></tr>`;
+  rows+=`<tr><td data-label="类别">整流二极管</td><td data-label="计算需求">耐压 ≥ ${f(sel.dioNeed.vr,0)}V，电流 ≥ ${f(sel.dioNeed.if,1)}A</td>
+      <td data-label="推荐型号">${sel.dio?sel.dio.m+'（'+sel.dio.vr+'V '+sel.dio.if+'A Vf '+f(sel.dio.vf,2)+'V）':nearTxt(sel.dioNear,sel.dioNear?sel.dioNear.vr+'V':'—')}</td>
+      <td data-label="立创编号">${sel.dio?link(sel.dio.c):'—'}</td><td class="num" data-label="参考单价">${sel.dio?price(sel.dio.price):'—'}</td></tr>`;
+  if(R.cpl) rows+=`<tr><td data-label="类别">耦合电容</td><td data-label="计算需求">${uF(R.cpl.C)}，耐压 ≥ ${f(R.cpl.V*1.3,0)}V，纹波 ${f(R.cpl.iRms,2)}A</td>
+      <td data-label="推荐型号">${sel.cplC?`${sel.cplC.m}（${f(sel.cplC.C*1e6,0)}µF/${sel.cplC.V}V ${sel.cplC.diel} ${sel.cplC.pkg}）× ${sel.cplC.n}，含 2 倍直流偏压降额`:'<span class="bad">无匹配</span>'}</td>
+      <td data-label="立创编号">${sel.cplC?link(sel.cplC.c):'—'}</td><td class="num" data-label="参考单价">${sel.cplC?price(sel.cplC.price):'—'}</td></tr>`;
+  rows+=`<tr><td data-label="类别">输入电容</td><td data-label="计算需求">${uF(R.cin.C)}，耐压 ≥ ${f(R.cin.V*1.3,0)}V，纹波 ${f(R.cin.iRms,2)}A</td>
+      <td data-label="推荐型号">${sel.cinE?sel.cinE.m+' × '+sel.cinE.n:'<span class="bad">无匹配</span>'}</td>
+      <td data-label="立创编号">${sel.cinE?link(sel.cinE.c):'—'}</td><td class="num" data-label="参考单价">${sel.cinE?price(sel.cinE.price):'—'}</td></tr>`;
+  rows+=`<tr><td data-label="类别">输出电容</td><td data-label="计算需求">${uF(R.cout.C)}，耐压 ≥ ${f(R.cout.V*1.3,0)}V，纹波 ${f(R.cout.iRms,2)}A</td>
+      <td data-label="推荐型号">${sel.coutE?sel.coutE.m+' × '+sel.coutE.n:(sel.coutC?sel.coutC.m+' × '+sel.coutC.n:'<span class="bad">无匹配</span>')}</td>
+      <td data-label="立创编号">${sel.coutE?link(sel.coutE.c):(sel.coutC?link(sel.coutC.c):'—')}</td><td class="num" data-label="参考单价">${sel.coutE?price(sel.coutE.price):(sel.coutC?price(sel.coutC.price):'—')}</td></tr>`;
+  h.push(`<div class="card wide"><h2>器件选型 <span class="tag">自动匹配</span></h2><div class="scroll"><table class="stack">
+    <tr class="hdr"><th>类别</th><th>计算需求（含裕量）</th><th>推荐型号</th><th>立创编号</th><th class="num">参考单价</th></tr>
+    ${rows}</table></div>
     <div class="hint">备选型号可在器件库中按同一需求挑选；点击编号可直接跳转立创搜索页核对现货与价格。</div>
     ${R.cpl?`<div class="logic"><b>SEPIC 耦合电容选型逻辑</b>
     <div class="flow">
@@ -658,10 +669,10 @@ function render(I,R,sel,loss,bom){
 
   const P=loss.P,tot=P.total||1;
   const lr=[['MOS 导通损耗',P.cond],['MOS 开关损耗（含栅极驱动与 Coss）',P.sw],['二极管导通损耗',P.dio],['电感 DCR 损耗',P.ind],['电容 ESR 损耗',P.cap]]
-    .map(r=>`<tr><td>${r[0]}</td><td class="num">${f(r[1],3)} W</td><td class="num">${f(r[1]/tot*100,1)} %</td></tr>`).join('');
-  h.push(`<div class="card"><h2>损耗与效率估算 <span class="tag">${f(loss.eta*100,1)} %</span></h2><div class="scroll"><table>
-    <tr><th>项目</th><th class="num">功率</th><th class="num">占比</th></tr>${lr}
-    <tr><th>合计</th><th class="num">${f(P.total,3)} W</th><th class="num">100 %</th></tr></table></div>
+    .map(r=>`<tr><td data-label="项目">${r[0]}</td><td class="num" data-label="功率">${f(r[1],3)} W</td><td class="num" data-label="占比">${f(r[1]/tot*100,1)} %</td></tr>`).join('');
+  h.push(`<div class="card"><h2>损耗与效率估算 <span class="tag">${f(loss.eta*100,1)} %</span></h2><div class="scroll"><table class="stack">
+    <tr class="hdr"><th>项目</th><th class="num">功率</th><th class="num">占比</th></tr>${lr}
+    <tr class="tot"><th>合计</th><td class="num" data-label="功率">${f(P.total,3)} W</td><td class="num" data-label="占比">100 %</td></tr></table></div>
     <div class="hint">开关损耗按 tr+tf=${f(I.tsw*1e9,0)}ns、栅极驱动 12V 估算；结温按所选散热条件 ${I.sink} ℃/W 计算。</div></div>`);
 
   const ck=[];
@@ -678,13 +689,12 @@ function render(I,R,sel,loss,bom){
   R.warn.concat(sel.warns).forEach(w=>ck.push(`<li class="warn">${w}</li>`));
   h.push(`<div class="card wide"><h2>校验与风险</h2><ul class="notes">${ck.join('')}</ul></div>`);
 
-  const br=bom.rows.map(r=>`<tr><td>${r.comment}</td><td>${r.desc}</td><td>${r.des}</td><td>${r.fp}</td>
-      <td class="num">${r.qty}</td><td>${link(r.c)}</td><td class="num">${price(r.price)}</td>
-      <td class="num">${r.price!==null?'¥'+f(r.price*r.qty,3):'—'}</td></tr>`).join('');
-  h.push(`<div class="card wide"><h2>BOM 清单 <span class="tag">嘉立创格式</span></h2><div class="scroll"><table>
-    <tr><th>Comment</th><th>Description</th><th>Designator</th><th>Footprint</th><th class="num">Qty</th>
+  const br=bom.rows.map(r=>`<tr><td data-label="Comment">${r.comment}</td><td data-label="Description">${r.desc}</td><td data-label="Designator">${r.des}</td><td data-label="Footprint">${r.fp}</td>
+      <td class="num" data-label="Qty">${r.qty}</td><td data-label="编号">${link(r.c)}</td><td class="num" data-label="参考单价">${price(r.price)}</td>
+      <td class="num" data-label="小计">${r.price!==null?'¥'+f(r.price*r.qty,3):'—'}</td></tr>`).join('');
+  h.push(`<div class="card wide"><h2>BOM 清单 <span class="tag">嘉立创格式</span></h2><div class="scroll"><table class="stack">
+    <tr class="hdr"><th>Comment</th><th>Description</th><th>Designator</th><th>Footprint</th><th class="num">Qty</th>
     <th>编号</th><th class="num">参考单价</th><th class="num">小计</th></tr>${br}</table></div>
-    <div class="swipe">表格可左右滑动查看完整列</div>
     <div class="hint">已取价部分合计 <b>¥${f(bom.total,2)}</b>，另有 ${bom.unpriced} 项未取价（以立创实时价为准）。
     导出 CSV 列顺序为 Comment / Description / Designator / Footprint / LibRef / Pins / Quantity / 编号，符合嘉立创 SMT BOM 规范。</div></div>`);
 
